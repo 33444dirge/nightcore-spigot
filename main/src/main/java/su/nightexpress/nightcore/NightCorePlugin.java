@@ -1,20 +1,24 @@
 package su.nightexpress.nightcore;
 
+import java.nio.file.Path;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import su.nightexpress.nightcore.bridge.chat.UniversalChatEventHandler;
+import su.nightexpress.nightcore.bridge.permission.PermissionNamespace;
 import su.nightexpress.nightcore.bridge.scheduler.AdaptedScheduler;
 import su.nightexpress.nightcore.command.CommandManager;
 import su.nightexpress.nightcore.command.api.NightPluginCommand;
@@ -23,10 +27,12 @@ import su.nightexpress.nightcore.config.PluginDetails;
 import su.nightexpress.nightcore.language.LangManager;
 import su.nightexpress.nightcore.locale.LangContainer;
 import su.nightexpress.nightcore.locale.LangElement;
+import su.nightexpress.nightcore.ui.dialog.wrap.DialogKey;
 import su.nightexpress.nightcore.ui.dialog.wrap.DialogRegistry;
 import su.nightexpress.nightcore.ui.inventory.MenuRegistry;
 import su.nightexpress.nightcore.util.wrapper.UniTask;
 
+@NullMarked
 public interface NightCorePlugin extends Plugin {
 
     void enable();
@@ -39,21 +45,25 @@ public interface NightCorePlugin extends Plugin {
     NightPluginCommand getBaseCommand();
 
     @Override
-    @NonNull
     FileConfig getConfig();
 
     @Deprecated
-    @NonNull
     FileConfig getLang();
 
-    @NonNull
     PluginDetails getDetails();
 
-    void extractResources(@NonNull String jarPath);
+    Path dataPath();
 
-    void extractResources(@NonNull String jarParh, @NonNull String toPath);
+    void registerPermissions(PermissionNamespace namespace);
 
-    void injectLang(@NonNull Class<? extends LangContainer> langClass);
+    void extractResources(String jarPath);
+
+    @Deprecated
+    void extractResources(String jarParh, String toPath);
+
+    void extractResources(String jarParh, Path destinationPath);
+
+    void injectLang(Class<? extends LangContainer> langClass);
 
     /**
      * Saves and loads {@link LangElement} objects from the provided {@link LangContainer} object into the lang config
@@ -66,142 +76,145 @@ public interface NightCorePlugin extends Plugin {
      * @param langContainer LangContainer object with some LangElement fields defined.
      * @see NightPlugin#registerLang(Class)
      */
-    void injectLang(@NonNull LangContainer langContainer);
+    void injectLang(LangContainer langContainer);
 
-    @NonNull
+
     default String getNameLocalized() {
         return this.getDetails().getName();
     }
 
-    @NonNull
+
     default String getPrefix() {
         return this.getDetails().getPrefix();
     }
 
-    @NonNull
+
     default String[] getCommandAliases() {
         return this.getDetails().getCommandAliases();
     }
 
-    @NonNull
+
     @Deprecated
     default String getLanguage() {
         return this.getDetails().getLanguage();
     }
 
-    default void info(@NonNull String msg) {
+    default void info(String msg) {
         this.getLogger().info(msg);
     }
 
-    default void warn(@NonNull String msg) {
+    default void warn(String msg) {
         this.getLogger().warning(msg);
     }
 
-    default void error(@NonNull String msg) {
+    default void error(String msg) {
         this.getLogger().severe(msg);
     }
 
-    default void warn(@NonNull String msg, Throwable t) {
+    default void warn(String msg, Throwable t) {
         this.getLogger().log(Level.WARNING, msg, t);
     }
 
-    default void error(@NonNull String msg, Throwable t) {
+    default void error(String msg, Throwable t) {
         this.getLogger().log(Level.SEVERE, msg, t);
     }
 
-    default void debug(@NonNull String msg) {
+    default void debug(String msg) {
         this.info("[DEBUG] " + msg);
     }
 
-    void registerListener(@NonNull Listener listener);
+    void registerListener(Listener listener);
 
-    void addChatHandler(@NonNull EventPriority priority, @NonNull UniversalChatEventHandler handler);
+    void addChatHandler(EventPriority priority, UniversalChatEventHandler handler);
 
-    void removeChatHandler(@NonNull UniversalChatEventHandler handler);
+    void removeChatHandler(UniversalChatEventHandler handler);
 
     @Deprecated
-    @NonNull
+
     LangManager getLangManager();
 
     @Deprecated
-    @NonNull
+
     CommandManager getCommandManager();
 
-    @NonNull
+
     MenuRegistry getMenuRegistry();
 
     @Deprecated
-    @NonNull
+
     default BukkitScheduler getScheduler() {
         return this.getServer().getScheduler();
     }
 
-    @NonNull
+
     AdaptedScheduler scheduler();
 
-    @NonNull
+
     DialogRegistry dialogRegistry();
 
-    @NonNull
+
     PluginManager getPluginManager();
 
-    void runTask(@NonNull Runnable consumer);
+    <T> void showDialog(Player player, DialogKey<T> key, T data,
+                        @Nullable Runnable callback);
 
-    void runTask(Entity entity, @NonNull Runnable consumer);
+    void runTask(Runnable consumer);
 
-    void runTask(Location location, @NonNull Runnable consumer);
+    void runTask(Entity entity, Runnable consumer);
 
-    void runTask(Chunk chunk, @NonNull Runnable consumer);
+    void runTask(Location location, Runnable consumer);
 
-    void runTaskAsync(@NonNull Runnable consumer);
+    void runTask(Chunk chunk, Runnable consumer);
 
-    void runTaskLater(@NonNull Runnable consumer, long delay);
+    void runTaskAsync(Runnable consumer);
 
-    void runTaskLaterAsync(@NonNull Runnable consumer, long delay);
+    void runTaskLater(Runnable consumer, long delay);
 
-    void runTaskTimer(@NonNull Runnable consumer, long delay, long interval);
+    void runTaskLaterAsync(Runnable consumer, long delay);
 
-    void runTaskTimerAsync(@NonNull Runnable consumer, long delay, long interval);
+    void runTaskTimer(Runnable consumer, long delay, long interval);
+
+    void runTaskTimerAsync(Runnable consumer, long delay, long interval);
 
     @Deprecated
-    default void runTask(@NonNull Consumer<BukkitTask> consumer) {
+    default void runTask(Consumer<BukkitTask> consumer) {
         this.scheduler().runTask(() -> consumer.accept(null));
     }
 
     @Deprecated
-    default void runTaskAsync(@NonNull Consumer<BukkitTask> consumer) {
+    default void runTaskAsync(Consumer<BukkitTask> consumer) {
         this.scheduler().runTaskAsync(() -> consumer.accept(null));
     }
 
     @Deprecated
-    default void runTaskLater(@NonNull Consumer<BukkitTask> consumer, long delay) {
+    default void runTaskLater(Consumer<BukkitTask> consumer, long delay) {
         this.scheduler().runTaskLater(() -> consumer.accept(null), delay);
     }
 
     @Deprecated
-    default void runTaskLaterAsync(@NonNull Consumer<BukkitTask> consumer, long delay) {
+    default void runTaskLaterAsync(Consumer<BukkitTask> consumer, long delay) {
         this.scheduler().runTaskLaterAsync(() -> consumer.accept(null), delay);
     }
 
     @Deprecated
-    default void runTaskTimer(@NonNull Consumer<BukkitTask> consumer, long delay, long interval) {
+    default void runTaskTimer(Consumer<BukkitTask> consumer, long delay, long interval) {
         this.scheduler().runTaskTimer(() -> consumer.accept(null), delay, interval);
     }
 
     @Deprecated
-    default void runTaskTimerAsync(@NonNull Consumer<BukkitTask> consumer, long delay, long interval) {
+    default void runTaskTimerAsync(Consumer<BukkitTask> consumer, long delay, long interval) {
         this.scheduler().runTaskTimerAsync(() -> consumer.accept(null), delay, interval);
     }
 
-    @NonNull
+
     @Deprecated
-    default UniTask createTask(@NonNull Runnable runnable) {
+    default UniTask createTask(Runnable runnable) {
         return new UniTask(this, runnable);
     }
 
-    @NonNull
+
     @Deprecated
-    default UniTask createAsyncTask(@NonNull Runnable runnable) {
+    default UniTask createAsyncTask(Runnable runnable) {
         return this.createTask(runnable).setAsync();
     }
 }

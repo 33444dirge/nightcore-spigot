@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -91,6 +92,7 @@ public class FileConfig extends YamlConfiguration {
     }
 
     private FileConfig(Path path) {
+        super();
         this.path = path;
         this.changed = false;
         this.options().width(512);
@@ -252,9 +254,16 @@ public class FileConfig extends YamlConfiguration {
         return type.read(this, path, def);
     }
 
-    public <T> T getOrSet(String path, su.nightexpress.nightcore.configuration.property.ConfigProperty<T> property) {
+    public <T> T getOrSet(su.nightexpress.nightcore.configuration.property.ConfigProperty<T> property) {
+        return this.getOrSet(null, property);
+    }
+
+    public <T> T getOrSet(@Nullable String path,
+                          su.nightexpress.nightcore.configuration.property.ConfigProperty<T> property) {
+        boolean hasPath = path != null && !path.isBlank();
+
         String relativePath = property.getRelativePath();
-        String fullPath = path + "." + relativePath;
+        String fullPath = hasPath ? (path + "." + relativePath) : relativePath;
         ConfigCodec<T> codec = property.getCodec();
         T def = property.getDefaultValue();
 
@@ -270,10 +279,18 @@ public class FileConfig extends YamlConfiguration {
         return this.getOrSet(fullPath, codec, def);
     }
 
-    public <T> void set(String path, su.nightexpress.nightcore.configuration.property.ConfigProperty<T> property,
+    public <T> void set(su.nightexpress.nightcore.configuration.property.ConfigProperty<T> property,
                         T value) {
+        this.set(null, property, value);
+    }
+
+    public <T> void set(@Nullable String path,
+                        su.nightexpress.nightcore.configuration.property.ConfigProperty<T> property,
+                        T value) {
+        boolean hasPath = path != null && !path.isBlank();
+
         String relativePath = property.getRelativePath();
-        String fullPath = path + "." + relativePath;
+        String fullPath = hasPath ? (path + "." + relativePath) : relativePath;
         ConfigCodec<T> codec = property.getCodec();
 
         this.set(fullPath, codec, value);
@@ -319,6 +336,19 @@ public class FileConfig extends YamlConfiguration {
             this.logger.warning("Failed to read at " + path + ": " + exception.getMessage());
             return null;
         }
+    }
+
+    public <T> T getOr(String path, ConfigCodec<T> codec, T defaultValue) {
+        T value = this.get(path, codec);
+        return value == null ? defaultValue : value;
+    }
+
+    public <T> Optional<T> getOptional(String path, ConfigCodec<T> codec) {
+        return Optional.ofNullable(this.get(path, codec));
+    }
+
+    public <T> Optional<T> getOptional(String path, Class<T> type) {
+        return Optional.ofNullable(this.get(path, type));
     }
 
     @Deprecated
