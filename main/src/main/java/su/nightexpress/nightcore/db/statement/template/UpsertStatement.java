@@ -1,17 +1,7 @@
 package su.nightexpress.nightcore.db.statement.template;
 
-import java.math.BigDecimal;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
+import org.jspecify.annotations.NonNull;
 import su.nightexpress.nightcore.db.column.Column;
 import su.nightexpress.nightcore.db.statement.ColumnMapping;
 import su.nightexpress.nightcore.db.statement.ParameterBinder;
@@ -19,32 +9,36 @@ import su.nightexpress.nightcore.db.statement.PropertyAccessor;
 import su.nightexpress.nightcore.db.statement.condition.Wheres;
 import su.nightexpress.nightcore.db.statement.type.BatchStatement;
 
-@NullMarked
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 public abstract class UpsertStatement<T> implements BatchStatement<T> {
 
     protected final List<String>              columns;
     protected final List<ColumnMapping<T, ?>> columnMappings;
 
-    protected UpsertStatement(List<String> columns, List<ColumnMapping<T, ?>> columnMappings) {
+    protected UpsertStatement(@NonNull List<String> columns, @NonNull List<ColumnMapping<T, ?>> columnMappings) {
         this.columns = columns;
         this.columnMappings = columnMappings;
     }
 
     @Override
-    public void prepare(PreparedStatement statement,
+    public void prepare(@NonNull PreparedStatement statement,
                         @NonNull T entity,
                         @Nullable Wheres<T> where) throws SQLException {
         int paramCount = 1;
 
         for (ColumnMapping<T, ?> columnMapping : this.columnMappings) {
-            columnMapping.apply(statement, paramCount, entity);
-            paramCount++;
+            columnMapping.apply(statement, paramCount++, entity);
         }
 
         if (where != null && !where.isEmpty()) {
             for (PropertyAccessor<T, Object> parameter : where.getParameters()) {
-                statement.setObject(paramCount, parameter.access(entity));
-                paramCount++;
+                statement.setObject(paramCount++, parameter.access(entity));
             }
         }
     }
@@ -61,98 +55,110 @@ public abstract class UpsertStatement<T> implements BatchStatement<T> {
             this.autoDetectedConflictKeys = new ArrayList<>();
         }
 
-        public abstract @NonNull S build();
+        @NonNull
+        public abstract S build();
 
-        protected abstract @NonNull B getThis();
+        @NonNull
+        protected abstract B getThis();
 
-        public @NonNull B setInt(Column<?> column, PropertyAccessor<T, Integer> accessor) {
+        @NonNull
+        public B setInt(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Integer> accessor) {
             return this.set(column, accessor, ParameterBinder.INT);
         }
 
-        public @NonNull B setInt(String column, PropertyAccessor<T, Integer> accessor) {
+        @NonNull
+        public B setInt(@NonNull String column, @NonNull PropertyAccessor<T, Integer> accessor) {
             return this.set(column, accessor, ParameterBinder.INT);
         }
 
-
-        public @NonNull B setLong(Column<?> column, PropertyAccessor<T, Long> accessor) {
+        @NonNull
+        public B setLong(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Long> accessor) {
             return this.set(column, accessor, ParameterBinder.LONG);
         }
 
-        public @NonNull B setLong(String column, PropertyAccessor<T, Long> accessor) {
+        @NonNull
+        public B setLong(@NonNull String column, @NonNull PropertyAccessor<T, Long> accessor) {
             return this.set(column, accessor, ParameterBinder.LONG);
         }
 
-        public @NonNull B setDouble(Column<?> column, PropertyAccessor<T, Double> accessor) {
+        @NonNull
+        public B setDouble(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Double> accessor) {
             return this.set(column, accessor, ParameterBinder.DOUBLE);
         }
 
-        public @NonNull B setDouble(String column, PropertyAccessor<T, Double> accessor) {
+        @NonNull
+        public B setDouble(@NonNull String column, @NonNull PropertyAccessor<T, Double> accessor) {
             return this.set(column, accessor, ParameterBinder.DOUBLE);
         }
 
-        public @NonNull B setBigDecimal(Column<?> column, PropertyAccessor<T, BigDecimal> accessor) {
-            return this.set(column, accessor, ParameterBinder.BIG_DECIMAL);
-        }
-
-        public @NonNull B setBigDecimal(String column, PropertyAccessor<T, BigDecimal> accessor) {
-            return this.set(column, accessor, ParameterBinder.BIG_DECIMAL);
-        }
-
-        public @NonNull B setFloat(Column<?> column, PropertyAccessor<T, Float> accessor) {
+        @NonNull
+        public B setFloat(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Float> accessor) {
             return this.set(column, accessor, ParameterBinder.FLOAT);
         }
 
-        public @NonNull B setFloat(String column, PropertyAccessor<T, Float> accessor) {
+        @NonNull
+        public B setFloat(@NonNull String column, @NonNull PropertyAccessor<T, Float> accessor) {
             return this.set(column, accessor, ParameterBinder.FLOAT);
         }
 
-        public @NonNull B setBoolean(Column<?> column, PropertyAccessor<T, Boolean> accessor) {
+        @NonNull
+        public B setBoolean(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Boolean> accessor) {
             return this.set(column, accessor, ParameterBinder.BOOLEAN);
         }
 
-        public @NonNull B setBoolean(String column, PropertyAccessor<T, Boolean> accessor) {
+        @NonNull
+        public B setBoolean(@NonNull String column, @NonNull PropertyAccessor<T, Boolean> accessor) {
             return this.set(column, accessor, ParameterBinder.BOOLEAN);
         }
 
-        public @NonNull B setString(Column<?> column, PropertyAccessor<T, String> accessor) {
+        @NonNull
+        public B setString(@NonNull Column<?> column, @NonNull PropertyAccessor<T, String> accessor) {
             return this.set(column, accessor, ParameterBinder.STRING);
         }
 
-        public @NonNull B setString(String column, PropertyAccessor<T, String> accessor) {
+        @NonNull
+        public B setString(@NonNull String column, @NonNull PropertyAccessor<T, String> accessor) {
             return this.set(column, accessor, ParameterBinder.STRING);
         }
 
-        public @NonNull B setUUID(Column<?> column, PropertyAccessor<T, UUID> accessor) {
+        @NonNull
+        public B setUUID(@NonNull Column<?> column, @NonNull PropertyAccessor<T, UUID> accessor) {
             return this.set(column, accessor, ParameterBinder.UUID);
         }
 
-        public @NonNull B setUUID(String column, PropertyAccessor<T, UUID> accessor) {
+        @NonNull
+        public B setUUID(@NonNull String column, @NonNull PropertyAccessor<T, UUID> accessor) {
             return this.set(column, accessor, ParameterBinder.UUID);
         }
 
-        public @NonNull B setTimestamp(Column<?> column, PropertyAccessor<T, Timestamp> accessor) {
+        @NonNull
+        public B setTimestamp(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Timestamp> accessor) {
             return this.set(column, accessor, ParameterBinder.TIMESTAMP);
         }
 
-        public @NonNull B setObject(Column<?> column, PropertyAccessor<T, Object> accessor) {
+        @NonNull
+        public B setObject(@NonNull Column<?> column, @NonNull PropertyAccessor<T, Object> accessor) {
             return this.set(column, accessor, ParameterBinder.GENERIC);
         }
 
-        public @NonNull B setObject(String column, PropertyAccessor<T, Object> accessor) {
+        @NonNull
+        public B setObject(@NonNull String column, @NonNull PropertyAccessor<T, Object> accessor) {
             return this.set(column, accessor, ParameterBinder.GENERIC);
         }
 
-        public @NonNull <R> B set(Column<?> column, PropertyAccessor<T, R> accessor,
-                                  ParameterBinder<R> binder) {
+        @NonNull
+        public <R> B set(@NonNull Column<?> column, @NonNull PropertyAccessor<T, R> accessor,
+                         @NonNull ParameterBinder<R> binder) {
             if (column.isPrimaryKey() || column.isUnique()) {
                 this.autoDetectedConflictKeys.add(column.getQuotedName());
             }
             return this.set(column.getQuotedName(), accessor, binder);
         }
 
-        private @NonNull <R> B set(String column,
-                                   PropertyAccessor<T, R> accessor,
-                                   ParameterBinder<R> binder) {
+        @NonNull
+        private <R> B set(@NonNull String column,
+                          @NonNull PropertyAccessor<T, R> accessor,
+                          @NonNull ParameterBinder<R> binder) {
             this.columns.add(column);
             this.columnMappings.add(new ColumnMapping<>(accessor, binder));
             return this.getThis();

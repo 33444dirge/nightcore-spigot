@@ -16,7 +16,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import su.nightexpress.nightcore.bridge.chat.UniversalChatEventHandler;
@@ -49,7 +49,6 @@ import su.nightexpress.nightcore.util.Version;
 import su.nightexpress.nightcore.util.bridge.Software;
 import su.nightexpress.nightcore.util.wrapper.UniPermission;
 
-@NullMarked
 public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin {
 
     public static final String CONFIG_FILE = "config.yml";
@@ -129,35 +128,34 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
         }
     }
 
-
+    @NonNull
     public String getPlaceholderAPIIdentifier() {
         return LowerCase.INTERNAL.apply(this.getDescription().getName());
     }
 
-    @Override
-
+    @NonNull
     public Path dataPath() {
         return this.getDataFolder().toPath();
     }
 
     @Override
-
+    @NonNull
     public final FileConfig getConfig() {
         return this.config;
     }
 
-
+    @NonNull
     public FileConfig getEngineConfig() {
         return this.engineConf;
     }
 
-
+    @NonNull
     @Deprecated
     public final FileConfig getLang() {
         return this.langManager.getConfig();
     }
 
-
+    @NonNull
     @Override
     public PluginDetails getDetails() {
         if (this.details == null) throw new IllegalStateException("Plugin is not yet initialized!");
@@ -166,11 +164,11 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
         //return this.details == null ? this.getDefaultDetails() : this.details;
     }
 
-
+    @NonNull
     protected abstract PluginDetails getDefaultDetails();
 
     @Deprecated
-    public void registerPermissions(Class<?> clazz) {
+    public void registerPermissions(@NonNull Class<?> clazz) {
         Reflex.getStaticFields(clazz, UniPermission.class, false).forEach(permission -> {
             if (this.getPluginManager().getPermission(permission.getName()) == null) {
                 this.getPluginManager().addPermission(permission);
@@ -247,8 +245,7 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
         this.registerPermissions(namespace);
     }
 
-    @Override
-    public void registerPermissions(PermissionNamespace namespace) {
+    public void registerPermissions(@NonNull PermissionNamespace namespace) {
         namespace.register(this.getPluginManager());
     }
 
@@ -324,19 +321,19 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
         this.postLoaders = null; // Prevent from adding post-load code during runtime.
     }
 
-    public void onPostLoad(Runnable runnable) {
+    public void onPostLoad(@NonNull Runnable runnable) {
         if (this.postLoaders == null) {
             throw new IllegalStateException("Can't inject post loading code during runtime.");
         }
         this.postLoaders.add(runnable);
     }
 
-    public void doReload(CommandSender sender) {
+    public void doReload(@NonNull CommandSender sender) {
         this.reload();
         CoreLang.PLUGIN_RELOADED.withPrefix(this).send(sender);
     }
 
-    protected void registerCommands() {
+    private void registerCommands() {
         this.rootCommand = NightCommand.forPlugin(this, builder -> {
             this.commandProviders.forEach(provider -> provider.provideCommands(builder));
         });
@@ -347,81 +344,71 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
         this.commandProviders.add(provider);
     }
 
-    public void addGlobalPlaceholders(PlaceholderProvider provider) {
+    public void addGlobalPlaceholders(@NonNull PlaceholderProvider provider) {
         if (this.placeholderRegistry != null) {
             provider.addPlaceholders(this.placeholderRegistry);
         }
     }
 
-
+    @NonNull
     @Deprecated
     public final NightPluginCommand getBaseCommand() {
         return this.commandManager.getMainCommand();
     }
 
-
+    @NonNull
     @Deprecated
     public final LangManager getLangManager() {
         return this.langManager;
     }
 
-
+    @NonNull
     public final LangRegistry getLangRegistry() {
         return this.langRegistry;
     }
 
-
+    @NonNull
     @Deprecated
     public final CommandManager getCommandManager() {
         return this.commandManager;
     }
 
     @Override
-    public void registerListener(Listener listener) {
+    public void registerListener(@NonNull Listener listener) {
         this.getPluginManager().registerEvents(listener, this);
     }
 
     @Override
-    public void addChatHandler(EventPriority priority, UniversalChatEventHandler handler) {
+    public void addChatHandler(@NonNull EventPriority priority, @NonNull UniversalChatEventHandler handler) {
         NightCore.get().addChatHandler(priority, handler);
     }
 
     @Override
-    public void removeChatHandler(UniversalChatEventHandler handler) {
+    public void removeChatHandler(@NonNull UniversalChatEventHandler handler) {
         NightCore.get().removeChatHandler(handler);
     }
 
-    public void registerLang(Class<? extends LangContainer> clazz) {
+    public void registerLang(@NonNull Class<? extends LangContainer> clazz) {
         this.langRegistry.register(clazz);
     }
 
     @Override
-    public void injectLang(Class<? extends LangContainer> langClass) {
+    public void injectLang(@NonNull Class<? extends LangContainer> langClass) {
         this.langRegistry.inject(langClass);
     }
 
     @Override
-    public void injectLang(LangContainer langContainer) {
+    public void injectLang(@NonNull LangContainer langContainer) {
         this.langRegistry.inject(langContainer);
     }
 
     @Override
-    public void extractResources(String jarPath) {
-        String normalizedJarPath = jarPath;
-
-        if (normalizedJarPath.startsWith("/")) {
-            normalizedJarPath = normalizedJarPath.substring(1);
-        }
-        if (normalizedJarPath.endsWith("/")) {
-            normalizedJarPath = normalizedJarPath.substring(0, normalizedJarPath.length() - 1);
-        }
-
-        this.extractResources(jarPath, this.dataPath().resolve(normalizedJarPath));
+    public void extractResources(@NonNull String jarPath) {
+        this.extractResources(jarPath, this.getDataFolder() + jarPath);
     }
 
     @Override
-    @Deprecated
-    public void extractResources(String jarPath, String targetPath) {
+    public void extractResources(@NonNull String jarPath, @NonNull String targetPath) {
         File destination = new File(targetPath);
         if (destination.exists()) return;
 
@@ -433,12 +420,6 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
         }
 
         FileUtil.extractResources(this.getFile(), jarPath, destination);
-    }
-
-    @Override
-    public void extractResources(String jarPath, Path destinationPath) {
-        Path pluginFile = this.getFile().toPath();
-        FileUtil.extractResources(pluginFile, jarPath, destinationPath);
     }
 
     private boolean checkVersion() {
@@ -476,80 +457,80 @@ public abstract class NightPlugin extends JavaPlugin implements NightCorePlugin 
     }
 
     @Override
-
+    @NonNull
     public PluginManager getPluginManager() {
         return this.getServer().getPluginManager();
     }
 
     @Override
-
+    @NonNull
     public AdaptedScheduler scheduler() {
         return this.scheduler;
     }
 
     @Override
-
+    @NonNull
     public DialogRegistry dialogRegistry() {
         return this.dialogRegistry;
     }
 
     @Override
 
-    public su.nightexpress.nightcore.ui.inventory.MenuRegistry getMenuRegistry() {
+    public su.nightexpress.nightcore.ui.inventory.@NonNull MenuRegistry getMenuRegistry() {
         return NightCore.get().getMenuRegistry();
     }
 
-    public UserDataManager getUserDataManager() {
+    public @NonNull UserDataManager getUserDataManager() {
         return NightCore.get().getUserDataManager();
     }
 
-    public <T> void showDialog(Player player, DialogKey<T> key, T data,
+    public <T> void showDialog(@NonNull Player player, @NonNull DialogKey<T> key, @NonNull T data,
                                @Nullable Runnable callback) {
         this.dialogRegistry.show(player, key, data, callback);
     }
 
     @Override
-    public void runTask(Runnable consumer) {
+    public void runTask(@NonNull Runnable consumer) {
         this.scheduler.runTask(consumer);
     }
 
     @Override
-    public void runTask(Entity entity, Runnable runnable) {
+    public void runTask(@NonNull Entity entity, @NonNull Runnable runnable) {
         this.scheduler.runTask(entity, runnable);
     }
 
     @Override
-    public void runTask(Location location, Runnable runnable) {
+    public void runTask(@NonNull Location location, @NonNull Runnable runnable) {
         this.scheduler.runTask(location, runnable);
     }
 
     @Override
-    public void runTask(Chunk chunk, Runnable runnable) {
+    public void runTask(@NonNull Chunk chunk, @NonNull Runnable runnable) {
         this.scheduler.runTask(chunk, runnable);
     }
 
     @Override
-    public void runTaskAsync(Runnable consumer) {
+    public void runTaskAsync(@NonNull Runnable consumer) {
         this.scheduler.runTaskAsync(consumer);
     }
 
     @Override
-    public void runTaskLater(Runnable consumer, long delay) {
+    public void runTaskLater(@NonNull Runnable consumer, long delay) {
         this.scheduler.runTaskLater(consumer, delay);
     }
 
     @Override
-    public void runTaskLaterAsync(Runnable consumer, long delay) {
+    public void runTaskLaterAsync(@NonNull Runnable consumer, long delay) {
         this.scheduler.runTaskLaterAsync(consumer, delay);
     }
 
     @Override
-    public void runTaskTimer(Runnable consumer, long delay, long interval) {
+    public void runTaskTimer(@NonNull Runnable consumer, long delay, long interval) {
         this.scheduler.runTaskTimer(consumer, delay, interval);
     }
 
     @Override
-    public void runTaskTimerAsync(Runnable consumer, long delay, long interval) {
+    public void runTaskTimerAsync(@NonNull Runnable consumer, long delay, long interval) {
         this.scheduler.runTaskTimerAsync(consumer, delay, interval);
     }
 }

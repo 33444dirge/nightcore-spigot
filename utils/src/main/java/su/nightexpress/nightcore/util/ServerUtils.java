@@ -1,24 +1,16 @@
 package su.nightexpress.nightcore.util;
 
-import java.util.Optional;
-
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
-import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
-@NullMarked
-public final class ServerUtils {
+import java.util.Optional;
 
-    private ServerUtils() {
-    }
+public class ServerUtils {
 
-    public static <T> Optional<T> serviceProvider(Class<T> type) {
+    @NonNull
+    public static <T> Optional<T> serviceProvider(@NonNull Class<T> type) {
         RegisteredServiceProvider<T> provider = Bukkit.getServer().getServicesManager().getRegistration(type);
         return provider == null ? Optional.empty() : Optional.of(provider.getProvider());
-    }
-
-    public static <T> @Nullable T getProvider(Class<T> type) {
-        return serviceProvider(type).orElse(null);
     }
 }

@@ -4,39 +4,30 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.profile.PlayerTextures;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import su.nightexpress.nightcore.bridge.wrap.NightProfile;
 
-@NullMarked
 public class PaperProfile implements NightProfile {
 
     private final PlayerProfile backend;
 
-    public PaperProfile(PlayerProfile backend) {
+    public PaperProfile(@NonNull PlayerProfile backend) {
         this.backend = backend;
     }
 
+    @NonNull
     public PlayerProfile getBackend() {
         return this.backend;
     }
 
     @Override
-    public void apply(ItemStack itemStack) {
-        ResolvableProfile profile = ResolvableProfile.resolvableProfile(this.backend);
-        itemStack.setData(DataComponentTypes.PROFILE, profile);
-    }
-
-    @Override
-    public void apply(SkullMeta meta) {
+    public void apply(@NonNull SkullMeta meta) {
         meta.setPlayerProfile(this.backend);
     }
 
@@ -47,6 +38,7 @@ public class PaperProfile implements NightProfile {
     }
 
     @Override
+    @NonNull
     public Optional<UUID> id() {
         return Optional.ofNullable(this.getId());
     }
@@ -58,11 +50,13 @@ public class PaperProfile implements NightProfile {
     }
 
     @Override
+    @NonNull
     public Optional<String> name() {
         return Optional.ofNullable(this.getName());
     }
 
     @Override
+    @NonNull
     public PlayerTextures getTextures() {
         return this.backend.getTextures();
     }
@@ -78,6 +72,7 @@ public class PaperProfile implements NightProfile {
     }
 
     @Override
+    @NonNull
     public CompletableFuture<NightProfile> update() {
         return this.backend.update().thenApplyAsync(PaperProfile::new);
     }

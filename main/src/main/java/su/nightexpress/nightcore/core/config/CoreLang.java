@@ -7,8 +7,6 @@ import su.nightexpress.nightcore.locale.LangEntry;
 import su.nightexpress.nightcore.locale.entry.*;
 import su.nightexpress.nightcore.locale.message.MessageData;
 import su.nightexpress.nightcore.util.bridge.RegistryType;
-import su.nightexpress.nightcore.util.placeholder.CommonPlaceholders;
-import su.nightexpress.nightcore.util.text.night.wrapper.TagWrappers;
 
 import static su.nightexpress.nightcore.util.Placeholders.*;
 import static su.nightexpress.nightcore.util.text.night.wrapper.TagWrappers.*;
@@ -162,18 +160,6 @@ public final class CoreLang implements LangContainer {
     public static final MessageLocale ERROR_INVALID_PLAYER = LangEntry.builder("Error.InvalidPlayer")
         .chatMessage(SOFT_RED.wrap("Player not found!"));
 
-    public static final MessageLocale CORE_UI_ERROR_MENU_NOT_FOUND = LangEntry
-        .builder("core.ui.menu.not_found")
-        .chatMessage(TagWrappers.RED.wrap("Menu " +
-            TagWrappers.WHITE.wrap(CommonPlaceholders.GENERIC_VALUE) + " not found.")
-        );
-
-    public static final MessageLocale CORE_UI_ERROR_DIALOG_NOT_FOUND = LangEntry
-        .builder("core.ui.dialog.not_found")
-        .chatMessage(TagWrappers.RED.wrap("Dialog " +
-            TagWrappers.WHITE.wrap(CommonPlaceholders.GENERIC_VALUE) + " not found.")
-        );
-
     public static final TextLocale TIME_LABEL_DAY    = LangEntry.builder("Time.Label.Day").text("%sd.");
     public static final TextLocale TIME_LABEL_HOUR   = LangEntry.builder("Time.Label.Hour").text("%sh.");
     public static final TextLocale TIME_LABEL_MINUTE = LangEntry.builder("Time.Label.Minute").text("%smin.");
@@ -199,16 +185,6 @@ public final class CoreLang implements LangContainer {
     public static final TextLocale OTHER_ONE_TIMED = LangEntry.builder("Other.OneTimed").text("One-timed");
     public static final TextLocale OTHER_UNLIMITED = LangEntry.builder("Other.Unlimited").text("Unlimited");
     public static final TextLocale OTHER_INFINITY  = LangEntry.builder("Other.Infinity").text("∞");
-
-    public static final IconLocale BROKEN_ITEM = LangEntry.iconBuilder("BrokenItem")
-        .accentColor(TagWrappers.RED)
-        .name("Broken Item")
-        .appendInfo(
-            "Item data is invalid.",
-            "",
-            "This might be caused by corrupted data", "or an incompatible server version."
-        )
-        .build();
 
     public static final IconLocale MENU_ICON_EXIT          = LangEntry.iconBuilder("MenuItem.Exit").name("Close", RED)
         .build();

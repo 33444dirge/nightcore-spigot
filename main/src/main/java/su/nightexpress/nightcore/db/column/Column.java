@@ -1,21 +1,14 @@
 package su.nightexpress.nightcore.db.column;
 
-import java.math.BigDecimal;
+import com.google.gson.Gson;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import su.nightexpress.nightcore.db.config.DatabaseType;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
-
-import com.google.gson.Gson;
-
-import su.nightexpress.nightcore.db.config.DatabaseType;
+import java.util.*;
 
 public class Column<R> {
 
@@ -77,11 +70,6 @@ public class Column<R> {
     @NonNull
     public static Builder<Double> doubleType(@NonNull String name) {
         return builder(name, ColumnDataType.DOUBLE, ColumnDataReader.DOUBLE);
-    }
-
-    @NonNull
-    public static Builder<BigDecimal> bigDecimal(@NonNull String name, int precision, int scale) {
-        return builder(name, ColumnDataType.decimal(precision, scale), ColumnDataReader.BIG_DECIMAL);
     }
 
     @NonNull
@@ -270,8 +258,7 @@ public class Column<R> {
 
         @NonNull
         public Column<R> build() {
-            return new Column<>(this.name, this.dataType, this.dataReader, this.nullOption, this.defaultValue,
-                this.primaryKey, this.autoIncrement, this.unqiue);
+            return new Column<>(this.name, this.dataType, this.dataReader, this.nullOption, this.defaultValue, this.primaryKey, this.autoIncrement, this.unqiue);
         }
 
         @NonNull

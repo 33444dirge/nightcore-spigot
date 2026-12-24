@@ -12,7 +12,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.jspecify.annotations.NonNull;
 import su.nightexpress.nightcore.bridge.common.NightNbtHolder;
-import su.nightexpress.nightcore.bridge.dialog.DialogKeys;
 import su.nightexpress.nightcore.bridge.dialog.response.DialogClickHandler;
 import su.nightexpress.nightcore.bridge.dialog.response.DialogClickResult;
 import su.nightexpress.nightcore.util.nbt.NbtUtil;
@@ -29,13 +28,9 @@ public class PaperDialogListener implements Listener {
     public void onCustomClick(PlayerCustomClickEvent event) {
         if (!(event.getCommonConnection() instanceof PlayerGameConnection gameConnection)) return;
 
-        Player player = gameConnection.getPlayer();
+        // No thanks paper, callbacks are not always good and the only way.
 
-        Key key = event.getIdentifier();
-        NamespacedKey identifier = new NamespacedKey(key.namespace(), key.value());
-        if (!this.handler.shouldHandle(player, identifier)) return;
-
-        final NightNbtHolder response;
+        NightNbtHolder response = null;
         BinaryTagHolder tagHolder = event.getTag();
         if (tagHolder != null) {
             Object compound = NbtUtil.tagFromString(tagHolder.string());
@@ -43,7 +38,11 @@ public class PaperDialogListener implements Listener {
 
             response = converted == null ? null : NightNbtHolder.fromJson(converted);
         }
-        else response = null;
+
+        Key key = event.getIdentifier();
+
+        Player player = gameConnection.getPlayer();
+        NamespacedKey identifier = new NamespacedKey(key.namespace(), key.value());
 
         DialogClickResult result = new DialogClickResult(player, identifier, response);
         this.handler.handleClick(result);

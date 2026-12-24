@@ -5,7 +5,6 @@ import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.logging.Logger;
 
-@Deprecated
 public interface ProblemReporter {
 
     @NonNull

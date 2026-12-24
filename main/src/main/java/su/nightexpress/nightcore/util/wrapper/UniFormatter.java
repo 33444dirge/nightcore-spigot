@@ -10,8 +10,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
-@Deprecated
-public final class UniFormatter implements Writeable {
+public class UniFormatter implements Writeable {
 
     private final DecimalFormat formatter;
 

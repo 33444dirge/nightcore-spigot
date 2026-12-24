@@ -1,16 +1,16 @@
 package su.nightexpress.nightcore.bridge.dialog.wrap.body;
 
-import java.util.function.UnaryOperator;
-
-import org.jspecify.annotations.NullMarked;
-
+import org.jspecify.annotations.NonNull;
 import su.nightexpress.nightcore.bridge.dialog.adapter.DialogBodyAdapter;
 
-@NullMarked
+import java.util.function.UnaryOperator;
+
 public interface WrappedDialogBody {
 
-    <D> D adapt(DialogBodyAdapter<D> adapter);
+    @NonNull
+    <D> D adapt(@NonNull DialogBodyAdapter<D> adapter);
 
     @Deprecated
-    WrappedDialogBody replace(UnaryOperator<String> operator);
+    @NonNull
+    WrappedDialogBody replace(@NonNull UnaryOperator<String> operator);
 }

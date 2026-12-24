@@ -1,61 +1,53 @@
 package su.nightexpress.nightcore.commands.builder;
 
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-
-import su.nightexpress.engine.locale.LocaleKey;
-import su.nightexpress.engine.locale.type.LocalizedLabel;
-import su.nightexpress.engine.text.StringReference;
 import su.nightexpress.nightcore.commands.NodeExecutor;
 import su.nightexpress.nightcore.commands.tree.ExecutableNode;
 import su.nightexpress.nightcore.locale.entry.TextLocale;
 
-@NullMarked
 public abstract class ExecutableNodeBuilder<N extends ExecutableNode, B extends ExecutableNodeBuilder<N, B>> extends NodeBuilder<B> {
 
     protected final String name;
 
-    protected StringReference        description;
-    protected @Nullable NodeExecutor executor;
+    protected String       description;
+    protected NodeExecutor executor;
 
-    protected ExecutableNodeBuilder(String name) {
-        super();
+    protected ExecutableNodeBuilder(@NonNull String name) {
         this.name = name;
-        this.description = () -> "";
+        this.description = "";
     }
 
     @Override
-    protected abstract @NonNull B getThis();
+    @NonNull
+    protected abstract B getThis();
 
-    public abstract @NonNull N build();
+    @NonNull
+    public abstract N build();
 
-    public @NonNull B description(TextLocale locale) {
+    @NonNull
+    public B description(@NonNull TextLocale locale) {
         return this.description(locale.text());
     }
 
-    public @NonNull B description(LocaleKey<LocalizedLabel> key) {
-        return this.description(key.get());
-    }
-
-    public @NonNull B description(StringReference ref) {
-        this.description = ref;
+    @NonNull
+    public B description(@NonNull String description) {
+        this.description = description;
         return this.getThis();
     }
 
-    public @NonNull B description(String description) {
-        return this.description(StringReference.of(description));
-    }
-
-    public @NonNull B executes(@Nullable NodeExecutor executor) {
+    @NonNull
+    public B executes(@Nullable NodeExecutor executor) {
         this.executor = executor;
         return this.getThis();
     }
 
-    public @Nullable NodeExecutor getExecutor() {
+    @NonNull
+    public NodeExecutor getExecutor() {
         return this.executor;
     }
 
+    @NonNull
     public String getName() {
         return this.name;
     }

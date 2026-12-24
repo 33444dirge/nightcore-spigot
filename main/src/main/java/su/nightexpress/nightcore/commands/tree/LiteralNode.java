@@ -60,7 +60,7 @@ public class LiteralNode extends ExecutableNode /*implements ArgumentTree*/ {
     }*/
 
     @Override
-    public boolean run(@NonNull CommandContext context) throws CommandSyntaxException {
+    public boolean run(@NonNull CommandContext context) {
         if (this.executor != null) {
             this.executor.run(context, context.getArguments());
             return true;

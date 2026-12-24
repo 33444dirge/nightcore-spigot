@@ -25,7 +25,7 @@ public class SpigotKey implements AdaptedKey {
 
     @Override
     public String asString() {
-        return this.key.toString();
+        return this.namespace() + NAMESPACE_SEPARATOR + this.value();
     }
 
     @Override

@@ -1,8 +1,5 @@
 package su.nightexpress.nightcore.bridge.spigot;
 
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -15,13 +12,11 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.Nameable;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Translatable;
-import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -31,7 +26,6 @@ import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.inventory.InventoryView;
@@ -55,7 +49,6 @@ import su.nightexpress.nightcore.bridge.chat.UniversalChatListenerCallback;
 import su.nightexpress.nightcore.bridge.dialog.adapter.DialogAdapter;
 import su.nightexpress.nightcore.bridge.dialog.response.DialogClickHandler;
 import su.nightexpress.nightcore.bridge.dialog.wrap.WrappedDialog;
-import su.nightexpress.nightcore.bridge.entity.WrappedTextDisplay;
 import su.nightexpress.nightcore.bridge.key.AdaptedKey;
 import su.nightexpress.nightcore.bridge.key.exception.InvalidKeyException;
 import su.nightexpress.nightcore.bridge.scheduler.AdaptedScheduler;
@@ -63,7 +56,6 @@ import su.nightexpress.nightcore.bridge.spigot.bossbar.SpigotBossBar;
 import su.nightexpress.nightcore.bridge.spigot.bossbar.SpigotBossBarAdapter;
 import su.nightexpress.nightcore.bridge.spigot.dialog.SpigotDialogAdapter;
 import su.nightexpress.nightcore.bridge.spigot.dialog.SpigotDialogListener;
-import su.nightexpress.nightcore.bridge.spigot.entity.SpigotTextDisplay;
 import su.nightexpress.nightcore.bridge.spigot.event.SpigotChatListener;
 import su.nightexpress.nightcore.bridge.spigot.event.SpigotEventAdapter;
 import su.nightexpress.nightcore.bridge.spigot.key.SpigotKey;
@@ -74,7 +66,6 @@ import su.nightexpress.nightcore.util.Enums;
 import su.nightexpress.nightcore.util.LegacyColors;
 import su.nightexpress.nightcore.util.Lists;
 import su.nightexpress.nightcore.util.Reflex;
-import su.nightexpress.nightcore.util.Version;
 import su.nightexpress.nightcore.util.bridge.Software;
 import su.nightexpress.nightcore.util.bridge.wrapper.NightComponent;
 
@@ -83,9 +74,6 @@ public class SpigotBridge implements Software {
 
     private static final String FIELD_COMMAND_MAP    = "commandMap";
     private static final String FIELD_KNOWN_COMMANDS = "knownCommands";
-
-    @Nullable
-    private static MethodHandle getNextEntityIdHandle;
 
     private static SimpleCommandMap commandMap;
     private static AtomicInteger    entityCounter;
@@ -124,34 +112,13 @@ public class SpigotBridge implements Software {
     }
 
     private static void loadEntityCounter() {
-        if (Version.isAtLeast(Version.MC_26_2)) {
-            try {
-                Class<?> levelClass = Class.forName("net.minecraft.world.level.Level");
-                MethodHandles.Lookup lookup = MethodHandles.lookup();
-                MethodType methodType = MethodType.methodType(int.class);
+        Class<?> entityClass = Reflex.findClass("net.minecraft.world.entity", "Entity").orElse(null);
+        if (entityClass == null) return;
 
-                getNextEntityIdHandle = lookup.findVirtual(levelClass, "getNextEntityId", methodType);
+        Object object = Reflex.getFieldValue(entityClass, "c");
+        if (!(object instanceof AtomicInteger atomicInteger)) return;
 
-            }
-            catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException e) {
-                throw new IllegalStateException(
-                    "Failed to initialize reflection for Level.getNextEntityId(). Ensure mappings are correct.", e);
-            }
-        }
-        else {
-            Class<?> entityClass = Reflex.findClass("net.minecraft.world.entity", "Entity").orElse(null);
-            if (entityClass == null) return;
-
-            Object object = Reflex.getFieldValue(entityClass, "c");
-            if (!(object instanceof AtomicInteger atomicInteger)) return;
-
-            entityCounter = atomicInteger;
-        }
-    }
-
-    @Override
-    public WrappedTextDisplay wrapTextDisplay(TextDisplay display) {
-        return new SpigotTextDisplay(display);
+        entityCounter = atomicInteger;
     }
 
     @Override
@@ -206,23 +173,7 @@ public class SpigotBridge implements Software {
     }
 
     @Override
-    @Deprecated
     public int nextEntityId() {
-        return nextEntityId(Bukkit.getWorlds().get(0));
-    }
-
-    @Override
-    public int nextEntityId(World world) {
-        if (getNextEntityIdHandle != null) {
-            try {
-                return (int) getNextEntityIdHandle.invoke(world);
-            }
-            catch (Throwable t) {
-                t.printStackTrace();
-                return 0;
-            }
-        }
-
         return entityCounter.incrementAndGet();
     }
 
@@ -325,16 +276,6 @@ public class SpigotBridge implements Software {
         catch (IllegalArgumentException exception) {
             throw new InvalidKeyException(exception);
         }
-    }
-
-    @Override
-    public AdaptedKey getKey(World world) {
-        return new SpigotKey(world.getKey());
-    }
-
-    @Override
-    public AdaptedKey getKey(Keyed keyed) {
-        return new SpigotKey(keyed.getKey());
     }
 
     @Override
@@ -478,53 +419,13 @@ public class SpigotBridge implements Software {
         return itemStack;
     }
 
-    @Override
     public void editMeta(ItemStack item, Consumer<ItemMeta> consumer) {
         editItemMeta(item, ItemMeta.class, consumer);
     }
 
-    @Override
     public <T extends ItemMeta> void editMeta(ItemStack item, Class<T> clazz,
                                               Consumer<T> consumer) {
         editItemMeta(item, clazz, consumer);
-    }
-
-
-    @Override
-    public @Nullable String getDisplayName(ItemStack itemStack) {
-        ItemMeta meta = itemStack.getItemMeta();
-        return meta != null && meta.hasDisplayName() ? LegacyColors.plainColors(meta.getDisplayName()) : null;
-    }
-
-    @Override
-    public @Nullable String getItemName(ItemStack itemStack) {
-        ItemMeta meta = itemStack.getItemMeta();
-        return meta != null && meta.hasItemName() ? LegacyColors.plainColors(meta.getItemName()) : null;
-    }
-
-    @Override
-    public void setDisplayName(ItemStack itemStack, @Nullable NightComponent name) {
-        this.editMeta(itemStack, meta -> meta.setDisplayName(name == null ? null : name.toLegacy()));
-    }
-
-    @Override
-    public void setItemName(ItemStack itemStack, @Nullable NightComponent name) {
-        this.editMeta(itemStack, meta -> meta.setItemName(name == null ? null : name.toLegacy()));
-    }
-
-
-    @Override
-    public @Nullable List<String> getLore(ItemStack itemStack) {
-        ItemMeta meta = itemStack.getItemMeta();
-        List<String> lore = meta == null ? null : meta.getLore();
-
-        return lore == null ? lore : Lists.modify(lore, LegacyColors::plainColors);
-    }
-
-    @Override
-    public void setLore(ItemStack itemStack, @Nullable List<NightComponent> lore) {
-        this.editMeta(itemStack, meta -> meta.setLore(lore == null ? null : lore.stream().map(NightComponent::toLegacy)
-            .toList()));
     }
 
     @Override
@@ -545,8 +446,8 @@ public class SpigotBridge implements Software {
     }
 
     @Override
-    public void setItemName(ItemMeta meta, @Nullable NightComponent name) {
-        meta.setItemName(name == null ? null : name.toLegacy());
+    public void setItemName(ItemMeta meta, NightComponent name) {
+        meta.setItemName(name.toLegacy());
     }
 
     @Override
@@ -594,7 +495,6 @@ public class SpigotBridge implements Software {
         hideSpigotComponents(itemStack, this.commonFlagsToHide);
     }
 
-    @Override
     public void hideComponents(ItemStack itemStack, Set<String> componentNames) {
         hideComponentsByName(itemStack, componentNames);
     }
