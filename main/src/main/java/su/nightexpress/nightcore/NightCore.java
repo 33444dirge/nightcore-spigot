@@ -1,5 +1,7 @@
 package su.nightexpress.nightcore;
 
+import java.math.RoundingMode;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -10,6 +12,10 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
+import su.nightexpress.engine.EngineCodecRegistrar;
+import su.nightexpress.engine.locale.LocaleCodecRegistrar;
+import su.nightexpress.engine.locale.LocaleIOService;
+import su.nightexpress.engine.locale.LocaleRegistry;
 import su.nightexpress.nightcore.bridge.chat.UniversalChatEventHandler;
 import su.nightexpress.nightcore.bridge.paper.PaperBridge;
 import su.nightexpress.nightcore.bridge.spigot.SpigotBridge;
@@ -17,6 +23,7 @@ import su.nightexpress.nightcore.chat.ChatManager;
 import su.nightexpress.nightcore.commands.ArgumentRegistry;
 import su.nightexpress.nightcore.commands.Arguments;
 import su.nightexpress.nightcore.commands.command.NightCommand;
+import su.nightexpress.nightcore.config.FileConfig;
 import su.nightexpress.nightcore.config.PluginDetails;
 import su.nightexpress.nightcore.configuration.codec.CodecRegistry;
 import su.nightexpress.nightcore.configuration.codec.ConfigCodecs;
@@ -26,6 +33,7 @@ import su.nightexpress.nightcore.core.CoreManager;
 import su.nightexpress.nightcore.core.CorePerms;
 import su.nightexpress.nightcore.core.command.CoreCommands;
 import su.nightexpress.nightcore.core.config.CoreLang;
+import su.nightexpress.nightcore.core.config.EngineLang;
 import su.nightexpress.nightcore.core.tag.TagManager;
 import su.nightexpress.nightcore.integration.currency.CurrencyManager;
 import su.nightexpress.nightcore.language.LangAssets;
@@ -41,6 +49,8 @@ import su.nightexpress.nightcore.util.TimeUtil;
 import su.nightexpress.nightcore.util.Version;
 import su.nightexpress.nightcore.util.blocktracker.PlayerBlockTracker;
 import su.nightexpress.nightcore.util.bridge.Software;
+import su.nightexpress.nightcore.util.number.NumberFormatConfig;
+import su.nightexpress.nightcore.util.number.NumberFormats;
 import su.nightexpress.nightcore.util.profile.PlayerProfiles;
 
 public class NightCore extends NightPlugin {
@@ -48,6 +58,8 @@ public class NightCore extends NightPlugin {
     public static final Set<NightPlugin> CHILDRENS = new HashSet<>();
 
     private static NightCore core;
+
+    private final LocaleRegistry localeRegistry = new LocaleRegistry();
 
     private final ChatManager chatManager;
 
@@ -118,6 +130,10 @@ public class NightCore extends NightPlugin {
     @Override
     protected void onStartup() {
         super.onStartup();
+        EngineCodecRegistrar.register();
+        LocaleCodecRegistrar.register();
+
+        this.localeRegistry.register(EngineLang.NAMESPACE);
 
         this.menuRegistry = new MenuRegistry(this);
         this.chatManager.setup();
@@ -131,12 +147,18 @@ public class NightCore extends NightPlugin {
         LangAssets.load(this);
         UIUtils.load(this);
         this.info("Time zone set as " + TimeUtil.getTimeZone().getID());
+        this.loadNumberConfig();
 
         this.database = new CoreDatabase(this);
         this.database.setup();
 
         this.userDataManager = new UserDataManager(this, this.database);
         this.userDataManager.setup();
+
+        // TODO: Implement proper locale settings and loading mechanism for different languages.
+        Path localeDir = this.dataPath().resolve("locale");
+        LocaleIOService localeIO = new LocaleIOService(localeDir);
+        localeIO.readLocale(localeRegistry, "en_us");
 
         this.tagManager = new TagManager(this);
         this.tagManager.setup();
@@ -150,6 +172,28 @@ public class NightCore extends NightPlugin {
         this.dialogWatcher.setup();
 
         this.loadCommands();
+    }
+
+    // Temporary method to load number formatting configuration from the plugin's config file.
+    private void loadNumberConfig() {
+        FileConfig config = this.getConfig();
+        String pattern = config.getString("number_formatting.pattern", "#,##0.##");
+        String decStr = config.getString("number_formatting.decimal_separator", ".");
+        String grpStr = config.getString("number_formatting.grouping_separator", ",");
+
+        char decimalSep = decStr.isEmpty() ? '.' : decStr.charAt(0);
+        char groupingSep = grpStr.isEmpty() ? ',' : grpStr.charAt(0);
+
+        NumberFormatConfig formatConfig = new NumberFormatConfig(
+            pattern,
+            decimalSep,
+            groupingSep,
+            RoundingMode.FLOOR // DecimalFormat uses HALF_EVEN by default
+        );
+
+        NumberFormats.configureDefault(formatConfig);
+
+        config.saveChanges();
     }
 
     @Override

@@ -1,16 +1,35 @@
 package su.nightexpress.nightcore.core;
 
 import org.bukkit.entity.Player;
-import org.jspecify.annotations.NonNull;
+import java.util.HashSet;
+import java.util.function.Supplier;
+
+import org.jspecify.annotations.NullMarked;
+
 import su.nightexpress.nightcore.NightCore;
-import su.nightexpress.nightcore.bridge.item.ItemAdapter;
+import su.nightexpress.nightcore.configuration.codec.ConfigCodecs;
 import su.nightexpress.nightcore.core.listener.CoreListener;
 import su.nightexpress.nightcore.dialog.Dialog;
 import su.nightexpress.nightcore.dialog.DialogListener;
-import su.nightexpress.nightcore.integration.currency.EconomyBridge;
+import su.nightexpress.nightcore.integration.item.AdaptedItem;
 import su.nightexpress.nightcore.integration.item.ItemBridge;
-import su.nightexpress.nightcore.integration.item.ItemPlugins;
-import su.nightexpress.nightcore.integration.item.adapter.impl.*;
+import su.nightexpress.nightcore.integration.item.ItemBridgeProvider;
+import su.nightexpress.nightcore.integration.item.ItemProvider;
+import su.nightexpress.nightcore.integration.item.codec.AdaptedItemCodec;
+import su.nightexpress.nightcore.integration.item.craftengine.CraftEngineItemProvider;
+import su.nightexpress.nightcore.integration.item.data.ItemData;
+import su.nightexpress.nightcore.integration.item.data.ItemIdData;
+import su.nightexpress.nightcore.integration.item.data.ItemSnbtData;
+import su.nightexpress.nightcore.integration.item.data.codec.ItemIdDataCodec;
+import su.nightexpress.nightcore.integration.item.data.codec.ItemSnbtDataCodec;
+import su.nightexpress.nightcore.integration.item.excellentcrates.ECratesItemContext;
+import su.nightexpress.nightcore.integration.item.excellentcrates.ExcellentCratesProvider;
+import su.nightexpress.nightcore.integration.item.excellentcrates.codec.ECratesItemContextCodec;
+import su.nightexpress.nightcore.integration.item.executableitems.ExecutableItemsItemProvider;
+import su.nightexpress.nightcore.integration.item.itemsadder.ItemsAdderItemProvider;
+import su.nightexpress.nightcore.integration.item.mmoitems.MMOItemsItemProvider;
+import su.nightexpress.nightcore.integration.item.nexo.NexoItemProvider;
+import su.nightexpress.nightcore.integration.item.oraxen.OraxenItemProvider;
 import su.nightexpress.nightcore.integration.permission.PermissionBridge;
 import su.nightexpress.nightcore.integration.permission.PermissionPlugins;
 import su.nightexpress.nightcore.integration.permission.PermissionProvider;
@@ -28,17 +47,17 @@ import su.nightexpress.nightcore.util.Plugins;
 import su.nightexpress.nightcore.util.profile.CachedProfile;
 import su.nightexpress.nightcore.util.profile.PlayerProfiles;
 
-import java.util.HashSet;
-import java.util.function.Supplier;
-
+@NullMarked
 public class CoreManager extends AbstractManager<NightCore> {
 
-    public CoreManager(@NonNull NightCore core) {
+    public CoreManager(NightCore core) {
         super(core);
     }
 
     @Override
     protected void onLoad() {
+        ItemBridge.setProvider(new ItemBridgeProvider());
+
         this.loadPermissionIntegrations();
         this.loadItemIntegrations();
 
@@ -57,7 +76,7 @@ public class CoreManager extends AbstractManager<NightCore> {
         Dialog.shutdown();
         DialogManager.shutdown();
 
-        ItemBridge.unregisterAll();
+        ItemBridge.get().unregisterAllProviders();
         PermissionBridge.unregisterAll();
     }
 
@@ -70,42 +89,47 @@ public class CoreManager extends AbstractManager<NightCore> {
         }
     }
 
-    private void registerPermissionProvider(@NonNull PermissionProvider provider) {
+    private void registerPermissionProvider(PermissionProvider provider) {
         PermissionBridge.register(provider);
         this.plugin.info("Registered permissions provider: " + provider.getName());
     }
 
     private void loadItemIntegrations() {
-        this.registerItemProvider(VanillaItemAdapter.INSTANCE);
-        this.registerExternalItemProvider(ItemPlugins.EXCELLENT_CRATES, ExcellentCratesHandler::new);
-        this.registerExternalItemProvider(ItemPlugins.EXCELLENT_CRATES, ECratesCrateAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.EXCELLENT_CRATES, ECratesKeyAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.EXECUTABLE_ITEMS, ExecutableItemsAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.ITEMS_ADDER, ItemsAdderAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.MMOITEMS, MMOItemsAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.NEXO, NexoAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.ORAXEN, OraxenAdapter::new);
-        this.registerExternalItemProvider(ItemPlugins.CRAFT_ENGINE, CraftEngineAdapter::new);
+        ConfigCodecs.register(ItemSnbtData.class, ItemSnbtDataCodec.INSTANCE);
+        ConfigCodecs.register(ItemIdData.class, ItemIdDataCodec.INSTANCE);
+        ConfigCodecs.register(AdaptedItem.class, AdaptedItemCodec.INSTANCE);
+
+        this.registerForPlugin("ExecutableItems", ExecutableItemsItemProvider::new);
+        this.registerForPlugin("ItemsAdder", ItemsAdderItemProvider::new);
+        this.registerForPlugin("MMOItems", MMOItemsItemProvider::new);
+        this.registerForPlugin("nexo", NexoItemProvider::new);
+        this.registerForPlugin("Oraxen", OraxenItemProvider::new);
+        this.registerForPlugin("CraftEngine", CraftEngineItemProvider::new);
+
+        Plugins.ifInstalled("ExcellentCrates", () -> {
+            ConfigCodecs.register(ECratesItemContext.class, ECratesItemContextCodec.INSTANCE);
+            this.registerItemProvider(new ExcellentCratesProvider());
+        });
     }
 
-    private <T> boolean registerExternalItemProvider(@NonNull String pluginName,
-                                                     @NonNull Supplier<ItemAdapter<T>> supplier) {
+    private <D extends ItemData> boolean registerForPlugin(String pluginName, Supplier<ItemProvider<D>> supplier) {
         if (!Plugins.isInstalled(pluginName)) return false;
 
-        return registerItemProvider(supplier.get());
+        return this.registerItemProvider(supplier.get());
     }
 
-    private <T> boolean registerItemProvider(@NonNull ItemAdapter<T> provider) {
-        String name = provider.getName();
+    private <D extends ItemData> boolean registerItemProvider(ItemProvider<D> provider) {
+        String name = provider.getId();
         if (CoreConfig.ITEMS_DISABLED_PROVIDERS.get().contains(name)) {
             return false;
         }
 
-        ItemBridge.register(provider);
+        ItemBridge.get().register(provider);
         this.plugin.info("Registered item provider: '" + name + "'.");
         return true;
     }
 
+    @Deprecated
     private void updateProfiles() {
         CachedProfile.updateCandidates(CoreConfig.PROFILE_UPDATE_AMOUNT.get());
     }

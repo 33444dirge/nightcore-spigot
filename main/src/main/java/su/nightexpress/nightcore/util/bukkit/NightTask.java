@@ -2,38 +2,35 @@ package su.nightexpress.nightcore.util.bukkit;
 
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import su.nightexpress.nightcore.NightCorePlugin;
 import su.nightexpress.nightcore.bridge.scheduler.AdaptedTask;
 import su.nightexpress.nightcore.util.TimeUtil;
 
+@NullMarked
 public class NightTask {
 
-    private final AdaptedTask scheduledTask;
+    private final @Nullable AdaptedTask scheduledTask;
 
-    public NightTask(@NonNull NightCorePlugin plugin, @Nullable AdaptedTask scheduledTask) {
+    public NightTask(NightCorePlugin plugin, @Nullable AdaptedTask scheduledTask) {
         this.scheduledTask = scheduledTask;
     }
 
-    @NonNull
-    public static NightTask create(@NonNull NightCorePlugin plugin, @NonNull Runnable runnable, int interval) {
+    public static NightTask create(NightCorePlugin plugin, Runnable runnable, int interval) {
         return create(plugin, runnable, TimeUtil.secondsToTicks(interval));
     }
 
-    @NonNull
-    public static NightTask create(@NonNull NightCorePlugin plugin, @NonNull Runnable runnable, long interval) {
+    public static NightTask create(NightCorePlugin plugin, Runnable runnable, long interval) {
         return createTask(plugin, () -> interval <= 0 ? null : plugin.scheduler().runTaskTimer(runnable, 0L, interval));
     }
 
-    @NonNull
-    public static NightTask createAsync(@NonNull NightCorePlugin plugin, @NonNull Runnable runnable, int interval) {
+    public static NightTask createAsync(NightCorePlugin plugin, Runnable runnable, int interval) {
         return createAsync(plugin, runnable, TimeUtil.secondsToTicks(interval));
     }
 
-    @NonNull
-    public static NightTask createAsync(@NonNull NightCorePlugin plugin, @NonNull Runnable runnable, long interval) {
+    public static NightTask createAsync(NightCorePlugin plugin, Runnable runnable, long interval) {
         return createTask(plugin, () -> {
             if (interval <= 0) return null;
 
@@ -41,8 +38,7 @@ public class NightTask {
         });
     }
 
-    @NonNull
-    private static NightTask createTask(@NonNull NightCorePlugin plugin, @NonNull Supplier<AdaptedTask> supplier) {
+    private static NightTask createTask(NightCorePlugin plugin, Supplier<AdaptedTask> supplier) {
         AdaptedTask scheduledTask = supplier.get();
         return new NightTask(plugin, scheduledTask);
     }
