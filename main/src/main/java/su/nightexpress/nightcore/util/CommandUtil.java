@@ -1,8 +1,11 @@
 package su.nightexpress.nightcore.util;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
+import org.bukkit.command.FormattedCommandAlias;
 import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.entity.Player;
+import org.bukkit.help.GenericCommandHelpTopic;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +19,8 @@ import java.util.*;
 
 public class CommandUtil {
 
+    private static final Map<String, FormattedCommandAlias> HELP_TEXTS = new HashMap<>();
+
     @NonNull
     private static SimpleCommandMap getCommandMap() {
         return Software.instance().getCommandMap();
@@ -24,17 +29,57 @@ public class CommandUtil {
     @Deprecated
     public static void register(@NonNull Plugin plugin, @NonNull NightPluginCommand command) {
         WrappedCommand wrappedCommand = new WrappedCommand(plugin, command);
-        if (getCommandMap().register(plugin.getName(), wrappedCommand)) {
+        register(wrappedCommand, plugin.getName());
+        if (wrappedCommand.isRegistered()) {
             command.setBackend(wrappedCommand);
         }
     }
 
     public static boolean register(@NonNull Plugin plugin, @NonNull WrappedCommand wrappedCommand) {
-        return getCommandMap().register(plugin.getName(), wrappedCommand);
+        return register(wrappedCommand, plugin.getName());
     }
 
     public static boolean register(@NonNull Command command, @NonNull String fallbackPrefix) {
-        return getCommandMap().register(fallbackPrefix, command);
+        boolean registered = getCommandMap().register(fallbackPrefix, command);
+        if (command.isRegistered()) restoreHelpCommand(command);
+        return registered;
+    }
+
+    private static void restoreHelpCommand(@NonNull Command command) {
+        String label = command.getLabel();
+        FormattedCommandAlias text = HELP_TEXTS.get(label);
+        if (text == null) return;
+
+        var topic = Bukkit.getHelpMap().getHelpTopic("/" + label);
+        if (topic != null && topic.getClass() == GenericCommandHelpTopic.class
+            && Reflex.getFieldValue(topic, "command") == text
+            && Reflex.setFieldValue(topic, "command", command)) {
+            HELP_TEXTS.remove(label);
+        }
+    }
+
+    private static void updateHelpText(@NonNull FormattedCommandAlias text, @NonNull Command command) {
+        text.setDescription(command.getDescription());
+        text.setUsage(command.getUsage());
+        text.setPermission(command.getPermission());
+        text.setAliases(new ArrayList<>(command.getAliases()));
+    }
+
+    private static void unregisterHelpText(@NonNull Command command, @NonNull String label) {
+        var topic = Bukkit.getHelpMap().getHelpTopic("/" + label);
+        if (topic == null || topic.getClass() != GenericCommandHelpTopic.class) return;
+
+        if (Reflex.getFieldValue(topic, "command") == command) {
+            // Preserve the native topic, its text and indexes while releasing the retired command.
+            FormattedCommandAlias text = new FormattedCommandAlias(label, new String[0]);
+            updateHelpText(text, command);
+            if (!Reflex.setFieldValue(topic, "command", text)) return;
+            HELP_TEXTS.put(label, text);
+        }
+    }
+
+    public static void clearHelpTexts() {
+        HELP_TEXTS.clear();
     }
 
     /*public static void syncCommands() {
@@ -55,12 +100,13 @@ public class CommandUtil {
 
     public static boolean unregister(@NonNull Command command) {
         SimpleCommandMap commandMap = getCommandMap();
+        String label = command.getLabel();
 
         Map<String, Command> knownCommands = Software.instance().getKnownCommands(commandMap);
         if (!command.unregister(commandMap)) return false;
+        unregisterHelpText(command, label);
 
-        return knownCommands.keySet().removeIf(key -> key.equalsIgnoreCase(command.getName()) || command.getAliases()
-            .contains(key));
+        return knownCommands.values().removeIf(registered -> registered == command);
     }
 
     @NonNull
